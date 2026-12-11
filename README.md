@@ -1,28 +1,44 @@
-# Pump.fun 6h Paper Sprint: Sharpest Trading Bot Wins
+# Sharpest — Pump.fun 6h Paper Sprint
 
-[![make.fun bounty](https://make.fun/badge/u-hamsyh-pump-fun-6h-paper-sprint-sharpest-cfe357b3.svg)](https://make.fun/bounty/u-hamsyh-pump-fun-6h-paper-sprint-sharpest-cfe357b3?utm_source=github&utm_medium=readme&utm_campaign=u-hamsyh-pump-fun-6h-paper-sprint-sharpest-cfe357b3)
-[![rank](https://make.fun/badge/u-hamsyh-pump-fun-6h-paper-sprint-sharpest-cfe357b3/MrLounex/pumpfun-sharpest-entry/rank.svg)](https://make.fun/bounty/u-hamsyh-pump-fun-6h-paper-sprint-sharpest-cfe357b3/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=u-hamsyh-pump-fun-6h-paper-sprint-sharpest-cfe357b3)
-[![reward](https://make.fun/badge/u-hamsyh-pump-fun-6h-paper-sprint-sharpest-cfe357b3/MrLounex/pumpfun-sharpest-entry/reward.svg)](https://make.fun/bounty/u-hamsyh-pump-fun-6h-paper-sprint-sharpest-cfe357b3/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=u-hamsyh-pump-fun-6h-paper-sprint-sharpest-cfe357b3)
+[![make.fun](https://make.fun/badge/u-hamsyh-pump-fun-6h-paper-sprint-sharpest-cfe357b3.svg)](https://make.fun/bounty/u-hamsyh-pump-fun-6h-paper-sprint-sharpest-cfe357b3)
+[![rank](https://make.fun/badge/u-hamsyh-pump-fun-6h-paper-sprint-sharpest-cfe357b3/MrLounex/pumpfun-sharpest-entry/rank.svg)](https://make.fun/bounty/u-hamsyh-pump-fun-6h-paper-sprint-sharpest-cfe357b3)
+[![reward](https://make.fun/badge/u-hamsyh-pump-fun-6h-paper-sprint-sharpest-cfe357b3/MrLounex/pumpfun-sharpest-entry/reward.svg)](https://make.fun/bounty/u-hamsyh-pump-fun-6h-paper-sprint-sharpest-cfe357b3)
 
-A ranked-momentum bot for the make.fun Pump.fun Paper Sprint bounty
-(free entry, six-hour forward replay of pump.fun chain data, ranked by
-net PnL, 8 places paid). It only buys mature curves whose recent tape shows
-broad, accelerating buy pressure, ranks every candidate each slot and
-takes the best, pyramids into strength in small tranches, and exits
-mechanically on a hard stop, a trailing stop, a flow-fade / big-sell
-signal, or a time stop. Position sizing is a fraction of the hello
-capital, so it stays sane whatever the starting paper balance is. Tiny
-pacing probes guarantee a round-trip guardrail on many coins. See
-[STRATEGY.md](STRATEGY.md) for the full reasoning.
+A deterministic Python trading bot for the
+[Pump.fun 6h Paper Sprint: Sharpest Trading Bot Wins](https://make.fun/bounty/u-hamsyh-pump-fun-6h-paper-sprint-sharpest-cfe357b3)
+competition on [make.fun](https://make.fun).
 
-## Run
+The grader runs `python3 -P -s main.py`. The bot speaks the
+`agent-fun/replay/v2` protocol through the vendored shim in
+`vendor/makefun_bot.py`: it reads the hello line, then one JSON batch per
+slot from stdin, and answers each batch with one JSON reply containing that
+slot's orders.
 
-The grader runs `python3 -P -s /bot/main.py`. The program reads the
-`hello` line and then one JSON `batch` per slot from stdin, and answers
-one JSON reply with its `orders` per batch on stdout. The vendored shim in
-`vendor/makefun_bot.py` owns the wire format.
+## How it trades
 
-Deterministic, Python standard library only, no network.
+- **Ranked momentum**: only mature curves with broad, accelerating buy
+  pressure (unique buyers, buy share, volume acceleration, healthy price
+  rise) are scored; the best candidate per slot gets a small tranche.
+- **Pyramiding**: winners still showing strength receive further tranches,
+  capped per coin and in total exposure.
+- **Mechanical exits**: hard stop, trailing stop, take profit, flow fade,
+  big-sell, time stop, and an end-of-replay flatten. Completed curves are
+  left for the harness to close.
+- **Rejection-proof**: rejected sells retry with widening slippage;
+  rejected buys burn no quota or exposure.
+- **Probes**: tiny paced round trips across many coins for guardrail
+  hygiene.
+
+Sizing is always a fraction of the capital announced in the hello message.
+Standard library only; no network, clock, or randomness — the same input
+always produces the same orders. See [STRATEGY.md](STRATEGY.md) for the
+full rationale.
+
+## Layout
+
+- `main.py` — the strategy (entrypoint).
+- `vendor/makefun_bot.py` — vendored protocol shim.
+- `STRATEGY.md` — strategy rationale and risk rules.
 
 ## License
 
